@@ -195,6 +195,62 @@ def test_an_image_tool_result_reaches_the_client():
         box.close()
 
 
+# ---- memory server：语义关掉时也要能记 / 查 / 删（真子进程） ----
+
+
+def test_the_memory_server_stores_and_retrieves(tmp_path):
+    env = {
+        "VA_VAR_DIR": str(tmp_path),
+        "VA_MODELS_DIR": str(tmp_path / "models"),
+        "VA_MEMORY_SEMANTIC": "0",
+    }
+    box = Toolbox(McpConfig(servers={"memory": McpServerConfig()}), env=env)
+    try:
+        box.start()
+        assert sorted(tool["function"]["name"] for tool in box.tools) == [
+            "memory_forget",
+            "memory_get_profile",
+            "memory_remember",
+            "memory_remove_profile",
+            "memory_search_memory",
+            "memory_update_profile",
+        ]
+
+        assert "已记住" in box.call("memory_remember", {"text": "周末要改简历"}).text
+        assert "已记住" in box.call("memory_update_profile", {"key": "职业", "value": "开发者"}).text
+        assert "职业：开发者" in box.call("memory_get_profile", {}).text
+
+        hits = box.call("memory_search_memory", {"query": "简历"}).text
+        assert "周末要改简历" in hits and "id:" in hits
+        memory_id = hits.split("id: ")[1].split("）")[0]
+        assert box.call("memory_forget", {"memory_id": memory_id}).text.startswith("已删除记忆")
+        assert "周末要改简历" not in box.call("memory_search_memory", {"query": "简历"}).text
+        assert (tmp_path / "memory" / "memories.json").exists()
+    finally:
+        box.close()
+
+
+def test_the_memory_server_semantic_search_with_the_real_model(tmp_path):
+    """真 bge 模型的语义检索：换个说法问，命中的也该是最相关那条。"""
+    model_dir = PROJECT_ROOT / "models" / "text-embedding"
+    if not (model_dir / "model.onnx").exists():
+        pytest.skip("还没下载文本嵌入模型：uv run va models download text-embedding")
+    env = {
+        "VA_VAR_DIR": str(tmp_path),
+        "VA_MODELS_DIR": str(PROJECT_ROOT / "models"),
+        "VA_MEMORY_SEMANTIC": "1",
+    }
+    box = Toolbox(McpConfig(servers={"memory": McpServerConfig()}), env=env)
+    try:
+        box.start()
+        box.call("memory_remember", {"text": "周末要改简历"})
+        box.call("memory_remember", {"text": "喜欢喝美式咖啡"})
+        hits = box.call("memory_search_memory", {"query": "周末的任务安排"}).text
+        assert "周末要改简历" in hits.split("\n")[0]  # 最相关的一条排最前
+    finally:
+        box.close()
+
+
 # ---- basics server：记事走真子进程，天气只测不联网的部分 ----
 
 

@@ -28,6 +28,7 @@ from voice_assistant.llm.chat import ChatMonitor
 from voice_assistant.llm.client import ChatModel, LlmError
 from voice_assistant.llm.dialogue import Dialogue
 from voice_assistant.mcp.client import Toolbox, env_for, failure_text
+from voice_assistant.memory import MemoryView
 from voice_assistant.selfcheck import run as run_selfcheck
 from voice_assistant.tts import qwen3
 from voice_assistant.tts.player import PlaybackError, StreamPlayer
@@ -275,6 +276,9 @@ def cmd_chat(args: argparse.Namespace, cfg: Config) -> int:
 
     tools, tool_note = _connect_tools(cfg)
 
+    # 长期记忆：按在场的人区分，每轮注入画像和最近记忆
+    memory = MemoryView(Path(cfg.var_dir) / "memory", presence_path(cfg.var_dir)) if cfg.memory.enabled else None
+
     def make_monitor(sample_rate: int, save_dir: Path | None) -> ChatMonitor:
         return ChatMonitor(
             recognizer,
@@ -287,6 +291,7 @@ def cmd_chat(args: argparse.Namespace, cfg: Config) -> int:
             None if wake is None else wake.keyword,
             tools,
             cfg.face.greeting if watcher is not None else None,
+            memory,
         )
 
     # 先不做插话打断：从话发给大模型起，到它说完，这期间说的话不要了，喊「你好小贝」可以打断它

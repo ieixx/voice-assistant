@@ -2970,6 +2970,7 @@ dependencies = [
     { name = "mlx-audio" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.tuna.tsinghua.edu.cn/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.tuna.tsinghua.edu.cn/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "onnxruntime" },
     { name = "openai" },
     { name = "opencv-python" },
     { name = "pydantic" },
@@ -2980,6 +2981,7 @@ dependencies = [
     { name = "sounddevice" },
     { name = "soundfile" },
     { name = "soxr" },
+    { name = "tokenizers" },
 ]
 
 [package.dev-dependencies]
@@ -2992,6 +2994,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "mlx-audio", specifier = ">=0.6.9" },
     { name = "numpy", specifier = ">=2" },
+    { name = "onnxruntime", specifier = ">=1.32.0" },
     { name = "openai", specifier = ">=3.63.0" },
     { name = "opencv-python", specifier = ">=4.10,<5" },
     { name = "pydantic", specifier = ">=2.7" },
@@ -3002,6 +3005,7 @@ requires-dist = [
     { name = "sounddevice", specifier = ">=0.5" },
     { name = "soundfile", specifier = ">=0.13" },
     { name = "soxr", specifier = ">=0.5" },
+    { name = "tokenizers", specifier = ">=0.23.3" },
 ]
 
 [package.metadata.requires-dev]

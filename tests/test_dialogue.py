@@ -44,3 +44,16 @@ def test_system_message_has_the_prompt_and_the_current_time():
 
 def test_system_prompt_can_be_overridden():
     assert Dialogue("你是一只猫娘。").ask("喵", now="t")[0]["content"].startswith("你是一只猫娘。")
+
+
+def test_ask_injects_the_memory_context_into_the_system_message():
+    messages = Dialogue().ask("明天呢", now="t", context="[长期记忆]\n对话对象：李威")
+
+    assert messages[0]["content"].startswith(DEFAULT_SYSTEM_PROMPT)
+    assert "[长期记忆]\n对话对象：李威" in messages[0]["content"]
+
+
+def test_ask_without_context_has_no_memory_block():
+    messages = Dialogue().ask("明天呢", now="t")
+
+    assert "[长期记忆]" not in messages[0]["content"]

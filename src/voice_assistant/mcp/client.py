@@ -177,6 +177,7 @@ def env_for(cfg) -> dict[str, str]:
         "VA_CAMERA_HEIGHT": str(cfg.camera.height),
         "VA_CITY": cfg.tools.city,
         "VA_FACE_THRESHOLD": str(cfg.face.threshold),
+        "VA_MEMORY_SEMANTIC": "1" if cfg.memory.semantic else "0",
     }
 
 

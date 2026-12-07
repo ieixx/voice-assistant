@@ -219,6 +219,27 @@ def test_without_a_speaker_calling_its_name_only_prints_the_reply():
     assert not monitor.speaking  # 没有声音要放：麦克风不用丢
 
 
+class FakeMemoryView:
+    def current_person(self) -> str:
+        return "李威"
+
+    def context_text(self) -> str:
+        return "[长期记忆]\n对话对象：李威"
+
+
+def test_memory_context_is_injected_into_the_system_prompt():
+    model = FakeChatModel([("answer", "好的。")])
+    model.let_replies_finish()
+    monitor = ChatMonitor(FakeRecognizer(), model, Dialogue(), 16000, out=io.StringIO(), memory=FakeMemoryView())
+
+    monitor.on_event(ended())
+    monitor.finish()
+
+    system = model.requests[0][0]
+    assert system["role"] == "system" and system["content"].startswith("你是一个语音助手")
+    assert "[长期记忆]\n对话对象：李威" in system["content"]
+
+
 def test_greeting_speaks_without_asking_the_model():
     speaker = FakeSpeaker()
     model = FakeChatModel([("answer", "不该被调用")])

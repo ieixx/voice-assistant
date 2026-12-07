@@ -323,6 +323,41 @@ def test_chat_without_an_mcp_section_never_connects_tools(tmp_path, capsys, monk
     assert "MCP" not in capsys.readouterr().out
 
 
+def test_chat_wires_the_memory_view_according_to_the_config(tmp_path, capsys, monkeypatch, speech, sense_voice):
+    config = chat_config(tmp_path)
+    path = tmp_path / "clip.wav"
+    sf.write(path, speech.audio, 16000)
+    model = FakeChatModel([("answer", "好的。")])
+    model.let_replies_finish()
+    monkeypatch.setattr(cli, "ChatModel", lambda config: model)
+    made = []
+
+    class StubMemoryView:
+        def __init__(self, root, presence_path):
+            self.root = root
+            made.append(self)
+
+        def current_person(self):
+            return "李威"
+
+        def context_text(self):
+            return "[长期记忆]\n对话对象：李威"
+
+    monkeypatch.setattr(cli, "MemoryView", StubMemoryView)
+
+    # 默认开启：视图被装配并传给对话监视器
+    assert cli.main(["--config", str(config), "chat", "--wav", str(path), "--no-save", "--no-tts", "--no-wake"]) == 0
+    assert len(made) == 1
+
+    # 关掉：不再装配
+    config.write_text(
+        f"audio:\n  sample_rate: 16000\n  block_size: 512\nvar_dir: {tmp_path / 'var'}\nmemory:\n  enabled: false\n",
+        encoding="utf-8",
+    )
+    assert cli.main(["--config", str(config), "chat", "--wav", str(path), "--no-save", "--no-tts", "--no-wake"]) == 0
+    assert len(made) == 1  # 还是只有最开始那一个
+
+
 def test_chat_without_an_enrolled_face_keeps_ordinary_behavior(tmp_path, capsys, monkeypatch, speech, sense_voice):
     config = chat_config(tmp_path)
     path = tmp_path / "clip.wav"

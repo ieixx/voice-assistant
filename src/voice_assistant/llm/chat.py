@@ -19,6 +19,7 @@ from voice_assistant.vad.segmenter import SegmentEvent, SpeechEnded, SpeechStart
 from voice_assistant.wake.keywords import command_after_wake
 
 if TYPE_CHECKING:
+    from voice_assistant.memory import MemoryView
     from voice_assistant.mcp.client import Toolbox
 
 # 最多连着调几轮工具；防的是模型陷入"调工具"出不来，正常一轮就够了
@@ -172,6 +173,7 @@ class ChatMonitor(AsrMonitor):
     接了唤醒词（wake_word）时，每句话里唤醒词之前的部分不算，只把后面的拿去问大模型。
     接了工具（tools）时，模型可以自己决定调用（比如先拍照再回答），工具轮次的经过只上屏，不进语音。
     认出了人脸（greeting）时，主动打一声招呼，不经大模型。
+    接了长期记忆（memory）时，每轮注入说话人的画像和最近记忆。
     """
 
     def __init__(
@@ -186,6 +188,7 @@ class ChatMonitor(AsrMonitor):
         wake_word: str | None = None,
         tools: "Toolbox | None" = None,
         greeting: str | None = None,
+        memory: "MemoryView | None" = None,
         out: TextIO | None = None,
     ):
         super().__init__(recognizer, sample_rate, min_speech_ms, save_dir, out)
@@ -195,6 +198,7 @@ class ChatMonitor(AsrMonitor):
         self._wake_word = wake_word
         self._tools = tools
         self._greeting = greeting  # 招呼语的模板，{name} 会被替换成人名
+        self._memory = memory  # 长期记忆的只读视图：每轮注入说话人的画像和最近记忆
         self._reply: _Reply | None = None
         self._reply_line_open = False  # 回复的文字后面还没换行：它要到下一句话才收尾
 
@@ -261,7 +265,8 @@ class ChatMonitor(AsrMonitor):
             return
         command = command_after_wake(text, self._wake_word) if self._wake_word else text
         if command:
-            self._start_reply(command)
+            context = self._memory.context_text() if self._memory is not None else None
+            self._start_reply(command, context)
         else:
             self._acknowledge_wake()
 
@@ -278,10 +283,10 @@ class ChatMonitor(AsrMonitor):
             self._settle_reply()
         super().finish(interrupted)
 
-    def _start_reply(self, text: str) -> None:
+    def _start_reply(self, text: str, context: str | None = None) -> None:
         self._write(f"{self.elapsed:8.2f}s  助手：")
         self._reply_line_open = True
-        self._reply = _Reply(self._model, self._dialogue.ask(text), self._write, self._speaker, self._tools)
+        self._reply = _Reply(self._model, self._dialogue.ask(text, context=context), self._write, self._speaker, self._tools)
         self._reply.start()
 
     def _acknowledge_wake(self) -> None:

@@ -95,6 +95,12 @@ class ToolsConfig(BaseModel):
     city: str = ""
 
 
+class MemoryConfig(BaseModel):
+    enabled: bool = True  # 关掉就没有长期记忆和画像
+    # 关掉不下载嵌入模型（约 100MB），记忆检索退化为"关键词 + 时间"
+    semantic: bool = True
+
+
 class FaceConfig(BaseModel):
     enabled: bool = True  # 关掉就不免唤醒、不打招呼（拍照和工具不受影响）
     # 注册时默认的名字（va face enroll --name 也行）
@@ -119,6 +125,7 @@ class Config(BaseModel):
     mcp: McpConfig = Field(default_factory=McpConfig)
     tools: ToolsConfig = Field(default_factory=ToolsConfig)
     face: FaceConfig = Field(default_factory=FaceConfig)
+    memory: MemoryConfig = Field(default_factory=MemoryConfig)
     var_dir: Path = Path("var")
     models_dir: Path = Path("models")
 

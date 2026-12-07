@@ -58,3 +58,36 @@ def test_a_failed_download_leaves_no_partial_file_behind(tmp_path, monkeypatch):
 
     assert not list(tmp_path.rglob("*.part"))
     assert not (tmp_path / "sense-voice" / "model.int8.onnx").exists()
+
+
+class TruncatedResponse(io.BytesIO):
+    """声明 100 字节但只给一半：连接中断的真实复现。"""
+
+    def __init__(self, data: bytes):
+        super().__init__(data[: len(data) // 2])
+        self.headers = {"Content-Length": str(len(data))}
+
+
+def fake_truncated_urlopen():
+    def urlopen(url, timeout=None):
+        return TruncatedResponse(PAYLOAD)
+
+    return urlopen
+
+
+def test_a_truncated_download_is_rejected_and_tries_the_next_mirror(tmp_path, monkeypatch):
+    attempts = []
+
+    def counting_urlopen(url, timeout=None):
+        attempts.append(url)
+        return fake_truncated_urlopen()(url, timeout=timeout)
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", counting_urlopen)
+    out = io.StringIO()
+
+    with pytest.raises(models.ModelDownloadError, match="下载不完整"):
+        models.download("sense-voice", tmp_path, out.write)
+
+    assert len(attempts) == 2  # 两个镜像都试了
+    assert not list(tmp_path.rglob("*.part"))
+    assert not (tmp_path / "sense-voice" / "model.int8.onnx").exists()

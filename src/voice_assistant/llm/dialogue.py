@@ -23,10 +23,12 @@ class Dialogue:
         self._turns: deque[list[dict]] = deque(maxlen=max_turns)
         self._pending: dict | None = None  # 用户刚说的那句，等助手回复
 
-    def ask(self, text: str, now: str | None = None) -> list[dict]:
-        """记下用户这句话，返回要发给模型的完整消息。"""
+    def ask(self, text: str, now: str | None = None, context: str | None = None) -> list[dict]:
+        """记下用户这句话，返回要发给模型的完整消息。context 是本轮要注入的记忆上下文。"""
         self._pending = {"role": "user", "content": text}
         system = f"{self._system_prompt}\n现在的时间是：{now if now is not None else now_text()}。"
+        if context:
+            system += f"\n{context}"
         return [{"role": "system", "content": system}, *(message for turn in self._turns for message in turn), self._pending]
 
     def answer(self, text: str | None) -> None:

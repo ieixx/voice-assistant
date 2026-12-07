@@ -64,6 +64,10 @@ face: # 人脸识别（本地，特征不出机器）。先注册：uv run va fa
   cooldown_minutes: 2 # 两次打招呼的最小间隔；在场的这段只打一次，离开再回来才打第二次
   threshold: 0.363 # 识别阈值（相似度 0-1）：认不出你就调小，把别人认成你就调大
 
+memory: # 长期记忆与用户画像（按人区分，存在 var/memory/）
+  enabled: true
+  semantic: true # 关掉不下载嵌入模型（约 100MB），检索退化为关键词 + 时间
+
 selfcheck:
   record_seconds: 3.0
   tone_seconds: 2.0

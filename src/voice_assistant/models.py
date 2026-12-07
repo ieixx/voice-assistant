@@ -22,9 +22,16 @@ _QWEN3_TTS = (
 # 只有 ModelScope 能按单个文件下（GitHub 上是整包的 tar.bz2）；int8 版一共约 5MB。
 _KWS = ("https://www.modelscope.cn/models/pkufool/sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01/resolve/master",)
 
-# 人脸：OpenCV 官方模型库 opencv_zoo。YuNet 检测人脸位置，SFace 提特征（int8 量化，约 10MB）。
+# 人脸：OpenCV 官方模型库 opencv_zoo。YuNet 检测人脸位置，SFace 提特征（float 版约 37MB）。
 # 注意：模型文件是 git-lfs 存的，要走 github.com/raw（会跳到真正的文件），raw.githubusercontent.com 只给指针。
 _FACE = ("https://github.com/opencv/opencv_zoo/raw/main",)
+
+# 文本嵌入：bge-small-zh-v1.5（BAAI，约 90MB），长期记忆的语义检索用。
+# 官方仓库只有 PyTorch 权重，ONNX 用 Xenova 的 transformers.js 导出。
+_TEXT_EMBEDDING = (
+    "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main",
+    "https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main",
+)
 
 # 目录名 → {文件名: 下载地址（按顺序尝试）}
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -32,6 +39,10 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "face": {
         "face_detection_yunet_2023mar.onnx": (f"{_FACE[0]}/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",),
         "face_recognition_sface_2021dec.onnx": (f"{_FACE[0]}/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",),
+    },
+    "text-embedding": {
+        "model.onnx": tuple(f"{base}/onnx/model.onnx" for base in _TEXT_EMBEDDING),
+        "tokenizer.json": tuple(f"{base}/tokenizer.json" for base in _TEXT_EMBEDDING),
     },
     "kws-zipformer-zh": {
         name: tuple(f"{base}/{name}" for base in _KWS)
@@ -106,6 +117,8 @@ def _download_to(url: str, part: Path, label: str, write: Download) -> None:
             progress = f"  {label}  {_size(done)}" + (f" / {_size(total)}" if total else "")
             write(f"\r{progress}")
         write("\n")
+        if total and done != total:  # 连接断开时 urllib 会安静地提前结束：校验完整性，缺一块都算失败
+            raise OSError(f"下载不完整（{done} / {total} 字节），连接被中断了")
 
 
 def _size(count: int) -> str:
