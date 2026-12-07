@@ -1,0 +1,72 @@
+# 语音助手配置。查看设备清单：uv run va devices
+
+audio:
+  sample_rate: 16000 # 内部统一按这个采样率处理
+  block_size: 512 # 每块 32ms
+
+  # 麦克风和扬声器必须显式指定，不填就不用（这台机器不能依赖系统默认设备）。
+  # 值可以是完整设备名、能唯一匹配的子串，或整数序号。
+  input_device: AIMIC
+  output_device: AIMIC
+
+camera:
+  index: 0 # 有多个摄像头时用 uv run va capture --index N 确认哪个是哪个
+  width: 1280
+  height: 720
+
+vad: # 语音活动检测（Silero VAD）。实时查看：uv run va vad
+  threshold: 0.5 # 有声概率达到多少算有声；噪声环境下误触发就调高
+  min_speech_ms: 100 # 连续有声多久才算开始说话
+  end_silence_ms: 500 # 尾部静音多久才算说完；嫌它反应慢就调小
+  max_speech_ms: 15000 # 一段最长多少，到了就强制截断
+  pre_roll_ms: 300 # 开头往前多留多少音频
+
+asr: # 语音识别（SenseVoice，离线）。实时识别：uv run va asr
+  language: auto # auto 自动判断语种；基本只说中文可以填 zh
+  num_threads: 2 # 识别用几个 CPU 线程
+  use_itn: true # 把“三点”写成“3点”这类规范化
+  min_speech_ms: 250 # 一段里真正有声的时长不到这个数就不识别（模型会把敲击声编成文字）；调小则更容易识别到极短的指令
+
+llm: # 大模型对话（智谱 GLM）。语音对话：uv run va chat
+  # 这里留空就行：把 Key 填到项目根目录的 .env 文件里（推荐，.env 不会进 git）。
+  # 填在这里也可以，但环境变量 ZHIPU_API_KEY 优先于这里。
+  api_key: ""
+  # 你的账户目前没有余额：glm-5.3-flash 现在就能用（实测首字 0.8 到 1.6 秒）。
+  # 充值后可以换成 glm-5-turbo（更快，而且能彻底关掉思考）；回答最强的是 glm-5.4。
+  model: glm-5.3-flash
+  thinking: true # 这个模型不能关思考，只能开着
+  reasoning_effort: low # 最低档思考，首字最快；想让它想得更深就改 high 或 max
+  history_turns: 5 # 记住最近几轮对话
+  system_prompt: "" # 留空用内置的；想改助手的性格就写在这里
+
+tts: # 语音合成（Qwen3-TTS，离线，在本机跑）。试听各个音色：uv run va tts --voices
+  voice: serena # 音色；听完 var/voices/ 里的样本，把喜欢的名字填在这里
+  language: chinese
+  chunk_seconds: 0.5 # 每合成满多少秒声音就先送去播放；越小开口越快，太小了声音容易断续
+
+wake: # 唤醒词（sherpa-onnx 关键词检测，离线，只认普通话）。试听并调整：uv run va wake
+  keyword: 你好小贝 # 唤醒词；要改就换一个 3 到 5 个字、平时不常说的普通话词
+  threshold: 0.25 # 触发阈值，0 到 1：越小越容易唤醒，也越容易被发音相同的词唤醒
+  awake_seconds: 10 # 唤醒后多久没说话就回到待机
+
+mcp: # 工具调用（MCP）：模型自己决定什么时候用。加一个 server 就建一个 voice_assistant.mcp.server_<名字> 模块，再在这里登记
+  servers:
+    vision: {} # 摄像头：拍当前画面，同时存一份到 var/capture-latest.jpg。第一次用会弹相机授权
+    basics: {} # 日常：查天气（Open-Meteo，免费）、本地记事（var/notes.json）、系统音量
+
+tools: # 内置工具的设置
+  city: "" # 查天气的默认城市（比如 北京）；留空就每次说城市名
+
+face: # 人脸识别（本地，特征不出机器）。先注册：uv run va face enroll
+  enabled: true # 关掉就不免唤醒、不打招呼
+  name: "" # 注册时默认的名字（也可以 va face enroll --name 名字）
+  greeting: "你好呀{name}，欢迎回家。" # 认出你时主动说的话；{name} 会被替换
+  cooldown_minutes: 2 # 两次打招呼的最小间隔；在场的这段只打一次，离开再回来才打第二次
+  threshold: 0.363 # 识别阈值（相似度 0-1）：认不出你就调小，把别人认成你就调大
+
+selfcheck:
+  record_seconds: 3.0
+  tone_seconds: 2.0
+
+var_dir: var # 录音、截图等运行产物
+models_dir: models # 模型文件；下载：uv run va models download

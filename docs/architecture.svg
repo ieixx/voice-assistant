@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="660" viewBox="0 0 1240 660" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">
+<defs>
+<marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+<marker id="arw-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+<marker id="arw-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+</defs>
+<rect width="1240" height="660" fill="white"/>
+<text x="40" y="48" font-size="26" font-weight="700" fill="#0f172a">voice-assistant 架构</text>
+<text x="40" y="76" font-size="14" fill="#64748b">唤醒 / 识别 / 人脸 / 合成全部本机离线 · 仅对话文本发往智谱云端</text>
+<rect x="40" y="330" width="130" height="76" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="105.0" y="360" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">麦克风</text>
+<text x="105.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">采集</text>
+<rect x="210" y="330" width="140" height="76" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="280.0" y="360" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">音频流</text>
+<text x="280.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">16kHz · 32ms 块</text>
+<rect x="380" y="180" width="180" height="80" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="470.0" y="210" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">唤醒词检测</text>
+<text x="470.0" y="232" font-size="13" text-anchor="middle" fill="#64748b">sherpa-onnx · 离线</text>
+<rect x="400" y="330" width="150" height="76" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="475.0" y="360" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">Silero VAD</text>
+<text x="475.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">有声检测</text>
+<rect x="590" y="330" width="120" height="76" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="650.0" y="360" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">断句</text>
+<text x="650.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">500ms 静音收句</text>
+<rect x="750" y="330" width="170" height="76" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="835.0" y="360" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">SenseVoice</text>
+<text x="835.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">离线识别 · 中英日韩粤</text>
+<rect x="970" y="310" width="200" height="110" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="1070.0" y="340" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">智谱 GLM</text>
+<text x="1070.0" y="362" font-size="13" text-anchor="middle" fill="#64748b">流式回复 · 工具调用</text>
+<text x="1070.0" y="382" font-size="13" text-anchor="middle" fill="#64748b">（唯一云端调用）</text>
+<rect x="970" y="150" width="200" height="120" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.6"/>
+<text x="1070.0" y="180" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">MCP 工具</text>
+<text x="1070.0" y="202" font-size="13" text-anchor="middle" fill="#64748b">拍照（带人脸身份）</text>
+<text x="1070.0" y="222" font-size="13" text-anchor="middle" fill="#64748b">查天气 · 记事 · 音量</text>
+<rect x="970" y="470" width="200" height="80" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1070.0" y="500" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">Qwen3-TTS</text>
+<text x="1070.0" y="522" font-size="13" text-anchor="middle" fill="#64748b">本地合成 · 按句流式</text>
+<rect x="760" y="480" width="140" height="70" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="830.0" y="510" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">扬声器</text>
+<text x="830.0" y="532" font-size="13" text-anchor="middle" fill="#64748b">播放</text>
+<rect x="40" y="480" width="130" height="70" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="105.0" y="510" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">摄像头</text>
+<text x="105.0" y="532" font-size="13" text-anchor="middle" fill="#64748b">取帧</text>
+<rect x="240" y="470" width="230" height="90" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="355.0" y="500" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">人脸识别</text>
+<text x="355.0" y="522" font-size="13" text-anchor="middle" fill="#64748b">YuNet+SFace · 每秒</text>
+<text x="355.0" y="542" font-size="13" text-anchor="middle" fill="#64748b">特征只存本地</text>
+<rect x="520" y="470" width="170" height="90" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="605.0" y="500" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">在场检测</text>
+<text x="605.0" y="522" font-size="13" text-anchor="middle" fill="#64748b">presence.json</text>
+<text x="605.0" y="542" font-size="13" text-anchor="middle" fill="#64748b">免唤醒 · 主动打招呼</text>
+<polyline points="170,368 210,368" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="280,330 280,220 380,220" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="350,368 400,368" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="550,368 590,368" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="710,368 750,368" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="920,368 970,368" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<text x="945" y="356" font-size="12" text-anchor="middle" fill="#64748b">识别文本</text>
+<polyline points="1070,420 1070,470" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<text x="1085" y="450" font-size="12" text-anchor="start" fill="#64748b">流式文本</text>
+<polyline points="1070,310 1070,270" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="1070,270 1070,310" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<text x="1085" y="296" font-size="12" text-anchor="start" fill="#64748b">工具调用 ≤3 轮</text>
+<polyline points="970,515 900,515" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="470,180 470,120 940,120 940,340 970,340" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arw-red)"/>
+<text x="480" y="110" font-size="12" text-anchor="start" fill="#dc2626" font-weight="700">听到「你好小贝」→ 打断：停语音 · 丢弃未完成回复</text>
+<polyline points="170,515 240,515" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="470,515 520,515" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<polyline points="605,470 605,440 350,440 350,220 380,220" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arw-green)"/>
+<text x="358" y="435" font-size="12" text-anchor="start" fill="#16a34a">认出的人 → 免唤醒</text>
+<polyline points="690,515 760,515" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arw)"/>
+<text x="725" y="505" font-size="12" text-anchor="middle" fill="#64748b">主动打招呼</text>
+<rect x="940" y="52" width="16" height="16" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="964" y="65" font-size="12" text-anchor="start" fill="#0f172a">设备</text>
+<rect x="940" y="80" width="16" height="16" rx="3" fill="#f0fdf4" stroke="#16a34a"/>
+<text x="964" y="93" font-size="12" text-anchor="start" fill="#0f172a">本机离线</text>
+<rect x="940" y="108" width="16" height="16" rx="3" fill="#eff6ff" stroke="#2563eb"/>
+<text x="964" y="121" font-size="12" text-anchor="start" fill="#0f172a">云端服务</text>
+<rect x="940" y="136" width="16" height="16" rx="3" fill="#faf5ff" stroke="#9333ea"/>
+<text x="964" y="149" font-size="12" text-anchor="start" fill="#0f172a">MCP 工具</text>
+<polyline points="940,178 956,178" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arw-red)"/>
+<text x="964" y="183" font-size="12" text-anchor="start" fill="#dc2626">打断回路</text>
+<text x="40" y="608" font-size="13" fill="#64748b">红色虚线：它说话/回答时听到「你好小贝」→ 立刻停止合成、丢弃未完成的回复，应一声「我在」。</text>
+<text x="40" y="632" font-size="13" fill="#64748b">绿色虚线：人脸识别每秒认一次，认出的人说话免唤醒词；出现在镜头前会主动打招呼（话术可配）。</text>
+</svg>
