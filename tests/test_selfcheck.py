@@ -50,7 +50,7 @@ class StubToolbox:
         pass
 
     def call(self, name, arguments):
-        return ToolOutcome(text="拍摄成功：1280x720。", image=b"x" * 2048)
+        return ToolOutcome(text="拍摄成功：1280x720。", images=[(b"x" * 2048, "image/jpeg")])
 
     def close(self):
         pass

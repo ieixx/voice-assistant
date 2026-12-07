@@ -32,11 +32,10 @@ class ToolCall(NamedTuple):
 
 
 class ToolOutcome(NamedTuple):
-    """一次工具调用的结果：文字给模型看，image 不为空时是工具返回的图片（jpeg/png 原始字节）。"""
+    """一次工具调用的结果：文字给模型看；images 是工具返回的图片（jpeg/png 原始字节，从旧到新）。"""
 
     text: str
-    image: bytes | None = None
-    image_mime: str = "image/jpeg"
+    images: list[tuple[bytes, str]] = ()
 
 
 class Toolbox:
@@ -191,7 +190,5 @@ def _text_of(result) -> str:
 
 def _outcome_of(result) -> ToolOutcome:
     text = "\n".join(item.text for item in result.content if isinstance(item, TextContent)).strip()
-    image = next((item for item in result.content if isinstance(item, ImageContent)), None)
-    if image is None:
-        return ToolOutcome(text=text)
-    return ToolOutcome(text=text, image=base64.b64decode(image.data), image_mime=image.mime_type)
+    images = [(base64.b64decode(item.data), item.mime_type) for item in result.content if isinstance(item, ImageContent)]
+    return ToolOutcome(text=text, images=images)

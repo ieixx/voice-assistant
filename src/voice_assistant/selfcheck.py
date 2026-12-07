@@ -122,9 +122,9 @@ def check_tools(cfg: Config, log: TextIO) -> CheckResult:
             available = "、".join(sorted(tool["function"]["name"] for tool in toolbox.tools))
             return CheckResult("工具（MCP）", False, f"连上了，但没有拍照工具，只有：{available}")
         outcome = toolbox.call(photo, {})
-        if outcome.image is None:
+        if not outcome.images:
             return CheckResult("工具（MCP）", False, outcome.text)
-        return CheckResult("工具（MCP）", True, f"{len(toolbox.tools)} 个工具；照片 {len(outcome.image) // 1024} KB。{outcome.text}")
+        return CheckResult("工具（MCP）", True, f"{len(toolbox.tools)} 个工具；照片 {len(outcome.images[0][0]) // 1024} KB。{outcome.text}")
     finally:
         toolbox.close()
 

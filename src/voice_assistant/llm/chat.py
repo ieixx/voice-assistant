@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
 # 最多连着调几轮工具；防的是模型陷入"调工具"出不来，正常一轮就够了
 TOOL_ROUNDS = 3
+# 一次回复最多带给模型的图片数：回看工具一次就出 6 帧，多个工具时按此截断
+MAX_TOOL_IMAGES = 6
 
 # 模型思考超过这么久还没开始回答，就在屏幕上提示一下
 THINKING_NOTICE_SECONDS = 1.0
@@ -118,7 +120,7 @@ class _Reply:
                         ],
                     }
                 )
-                image = None
+                images: list[tuple[bytes, str]] = []
                 for call in stream.tool_calls:
                     self._write(f"（调用 {call.name}…）")
                     try:
@@ -127,10 +129,9 @@ class _Reply:
                         messages.append({"role": "tool", "tool_call_id": call.id, "content": f"工具执行失败：{e}"})
                         continue
                     messages.append({"role": "tool", "tool_call_id": call.id, "content": outcome.text})
-                    if outcome.image is not None:
-                        image = outcome  # 几张图就带最后一张：模型一次只看得过来一张
-                if image is not None:
-                    messages.append(_photo_message(image))
+                    images += outcome.images
+                if images:
+                    messages.append(_images_message(images[:MAX_TOOL_IMAGES]))
         except LlmError as e:
             if not self._abandoned:
                 self.error = str(e)
@@ -153,16 +154,16 @@ def _arguments_of(call) -> dict:
     return arguments if isinstance(arguments, dict) else {}
 
 
-def _photo_message(outcome) -> dict:
-    """把工具拍到的照片按验证过的格式发给模型：一张图加一句话。"""
-    data = base64.b64encode(outcome.image).decode()
-    return {
-        "role": "user",
-        "content": [
-            {"type": "image_url", "image_url": {"url": f"data:{outcome.image_mime};base64,{data}"}},
-            {"type": "text", "text": "这是工具返回的照片，请结合它回答用户的问题。"},
-        ],
-    }
+def _images_message(images: list[tuple[bytes, str]]) -> dict:
+    """把工具返回的画面按验证过的格式发给模型：多张图加一句话（从旧到新）。"""
+    content = [
+        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}}
+        for data, mime in images
+    ]
+    count = len(images)
+    order = "（从旧到新）" if count > 1 else ""
+    content.append({"type": "text", "text": f"这是工具返回的 {count} 张画面{order}，请结合它们回答用户的问题。"})
+    return {"role": "user", "content": content}
 
 
 class ChatMonitor(AsrMonitor):

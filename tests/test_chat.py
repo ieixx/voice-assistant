@@ -80,7 +80,7 @@ def test_the_model_can_take_a_photo_before_answering():
     model = FakeToolModel(
         [[("tool", "c1", "vision_take_photo", '{"detail": "near"}')], [("answer", "图里是"), ("answer", "红色的。")]]
     )
-    toolbox = FakeToolbox([ToolOutcome(text="拍摄成功：1280x720。", image=b"jpeg-bytes", image_mime="image/jpeg")])
+    toolbox = FakeToolbox([ToolOutcome(text="拍摄成功：1280x720。", images=[(b"jpeg-bytes", "image/jpeg")])])
     speaker = FakeSpeaker()
     out = io.StringIO()
     monitor = ChatMonitor(FakeRecognizer(), model, Dialogue(), 16000, out=out, speaker=speaker, tools=toolbox)
@@ -94,9 +94,9 @@ def test_the_model_can_take_a_photo_before_answering():
     second = model.requests[1]
     assert second[2]["role"] == "assistant" and second[2]["tool_calls"][0]["function"]["name"] == "vision_take_photo"
     assert second[3] == {"role": "tool", "tool_call_id": "c1", "content": "拍摄成功：1280x720。"}
-    image_part, text_part = second[4]["content"]
-    assert image_part["type"] == "image_url" and image_part["image_url"]["url"].startswith("data:image/jpeg;base64,")
-    assert "请结合它回答" in text_part["text"]
+    image_parts = [part for part in second[4]["content"] if part["type"] == "image_url"]
+    assert len(image_parts) == 1 and image_parts[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert "请结合它们回答" in second[4]["content"][-1]["text"]
     assert speaker.sentences == ["图里是红色的。"]  # 工具轮次不出声，只有最后的正文说
     assert "（调用 vision_take_photo…）" in out.getvalue() and "图里是红色的。\n" in out.getvalue()
 
@@ -238,6 +238,38 @@ def test_memory_context_is_injected_into_the_system_prompt():
     system = model.requests[0][0]
     assert system["role"] == "system" and system["content"].startswith("你是一个语音助手")
     assert "[长期记忆]\n对话对象：李威" in system["content"]
+
+
+def test_a_multi_image_tool_result_reaches_the_model_in_order():
+    toolbox = FakeToolbox(
+        [ToolOutcome(text="最近 2 帧（从旧到新）。", images=[(b"old-jpeg", "image/jpeg"), (b"new-jpeg", "image/jpeg")])]
+    )
+    model = FakeToolModel([[("tool", "c1", "vision_see_recent", "{}")], [("answer", "你在挥手。")]])
+    monitor, out = make_chat(model, tools=toolbox)
+
+    monitor.on_event(ended())
+    monitor.finish()
+
+    assert toolbox.calls == [("vision_see_recent", {})]
+    content = model.requests[1][4]["content"]
+    image_urls = [part["image_url"]["url"] for part in content if part["type"] == "image_url"]
+    assert image_urls == ["data:image/jpeg;base64,b2xkLWpwZWc=", "data:image/jpeg;base64,bmV3LWpwZWc="]  # 从旧到新
+    assert "2 张画面（从旧到新）" in content[-1]["text"]
+    assert "你在挥手。" in out.getvalue()
+
+
+def test_tool_images_are_capped_so_the_payload_cannot_explode():
+    images = [(bytes([i]), "image/jpeg") for i in range(10)]
+    model = FakeToolModel([[("tool", "c1", "vision_see_recent", "{}")], [("answer", "看到了。")]])
+    toolbox = FakeToolbox([ToolOutcome(text="10 帧。", images=images)])
+    monitor, out = make_chat(model, tools=toolbox)
+
+    monitor.on_event(ended())
+    monitor.finish()
+
+    content = model.requests[1][4]["content"]
+    assert len([part for part in content if part["type"] == "image_url"]) == 6  # 截到上限
+    assert "看到了。" in out.getvalue()
 
 
 def test_greeting_speaks_without_asking_the_model():

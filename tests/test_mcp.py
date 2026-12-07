@@ -3,6 +3,7 @@
 import numpy as np
 import sys
 
+import numpy as np
 import pytest
 
 from conftest import PROJECT_ROOT
@@ -26,11 +27,12 @@ def test_the_builtin_server_offers_a_photo_tool(toolbox):
     toolbox.start()
 
     assert toolbox.errors == {}
-    (tool,) = toolbox.tools
-    assert tool["type"] == "function"
-    assert tool["function"]["name"] == "vision_take_photo"
-    assert "看" in tool["function"]["description"]
-    assert tool["function"]["parameters"]["type"] == "object"
+    tools = {tool["function"]["name"]: tool["function"] for tool in toolbox.tools}
+    assert sorted(tools) == ["vision_see_recent", "vision_take_photo"]
+    for name in tools:
+        assert tools[name]["parameters"]["type"] == "object"
+    assert "看" in tools["vision_take_photo"]["description"]
+    assert "刚才" in tools["vision_see_recent"]["description"]  # 回看：问“刚才发生了什么”时用
 
 
 def test_without_camera_permission_the_tool_says_so_instead_of_crashing(toolbox):
@@ -38,7 +40,7 @@ def test_without_camera_permission_the_tool_says_so_instead_of_crashing(toolbox)
     toolbox.start()
     outcome = toolbox.call("vision_take_photo", {})
 
-    assert outcome.image is None
+    assert outcome.images == []
     assert "拍不了" in outcome.text
 
 
@@ -52,7 +54,7 @@ def test_a_server_that_wont_start_is_reported_and_does_not_block_others(tmp_path
     box = Toolbox(config, env={"VA_VAR_DIR": str(tmp_path)})
     try:
         box.start()
-        assert [tool["function"]["name"] for tool in box.tools] == ["vision_take_photo"]
+        assert "vision_take_photo" in [tool["function"]["name"] for tool in box.tools]
         assert "broken" in box.errors and "vision" not in box.errors
     finally:
         box.close()
@@ -189,8 +191,8 @@ def test_an_image_tool_result_reaches_the_client():
         assert [tool["function"]["name"] for tool in box.tools] == ["fake_get_color"]
         outcome = box.call("fake_get_color", {})
         assert outcome.text == "图片是红色方块"
-        assert outcome.image_mime == "image/jpeg"
-        assert outcome.image is not None and len(outcome.image) > 100  # 是真 jpeg，不是占位字节
+        assert outcome.images[0][1] == "image/jpeg"
+        assert len(outcome.images[0][0]) > 100  # 是真 jpeg，不是占位字节
     finally:
         box.close()
 
@@ -402,3 +404,54 @@ def test_volume_failures_are_reported(monkeypatch):
     monkeypatch.setattr(server_basics, "_run_osascript", boom)
     assert "读不了音量" in server_basics.get_volume_text()
     assert "调不了音量" in server_basics.set_volume_level(30)
+
+
+# ---- vision server：画面缓存（帧的写入、采样、清理） ----
+
+
+def test_frame_cache_samples_evenly_across_the_window(tmp_path):
+    import cv2
+    import time as _time
+
+    from voice_assistant.mcp.server_vision import FrameCache
+
+    cache = FrameCache(tmp_path / "frames", window_seconds=30, keep_seconds=70, sample_count=4, width=160)
+    now = 1_000_000.0
+    for i in range(30):  # 每秒一帧，共 30 秒
+        frame = np.full((72, 128, 3), (i * 8) % 255, dtype=np.uint8)
+        cache.add(frame, ts=now - 29 + i)
+
+    sampled = cache.sample(now=now)
+
+    assert len(sampled) == 4
+    times = [ts for ts, _ in sampled]
+    assert times == sorted(times)  # 从旧到新
+    assert times[0] >= now - 30 and times[-1] <= now  # 全落在窗口里
+    assert all(data[:2] == b"\xff\xd8" for _, data in sampled)  # 是真 JPEG
+
+
+def test_frame_cache_prunes_frames_outside_the_keep_window(tmp_path):
+    import cv2
+    import time as _time
+
+    from voice_assistant.mcp.server_vision import FrameCache
+
+    cache = FrameCache(tmp_path / "frames", keep_seconds=70)
+    now = 1_000_000.0
+    cache.add(np.zeros((8, 8, 3), dtype=np.uint8), ts=now - 100)  # 远超 keep 窗口的旧帧
+    cache.add(np.zeros((8, 8, 3), dtype=np.uint8), ts=now - 5)
+    cache.add(np.zeros((8, 8, 3), dtype=np.uint8), ts=now - 1)  # 触发一次清理
+
+    remaining = list((tmp_path / "frames").glob("frame-*.jpg"))
+    assert len(remaining) == 2  # 100 秒前的那帧被清掉了
+
+
+def test_see_recent_without_a_camera_says_so_gracefully(tmp_path):
+    box = Toolbox(McpConfig(servers={"vision": McpServerConfig()}), env={"VA_VAR_DIR": str(tmp_path)})
+    try:
+        box.start()
+        outcome = box.call("vision_see_recent", {})
+        assert outcome.images == []
+        assert "没有缓存画面" in outcome.text
+    finally:
+        box.close()
